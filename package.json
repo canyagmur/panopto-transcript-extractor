@@ -4,6 +4,14 @@
   "private": true,
   "description": "Local, privacy-preserving Chrome extension for obtaining, reconstructing, inspecting and exporting Panopto lecture transcripts the user is authorized to access.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/canyagmur/panopto-transcript-extractor.git"
+  },
+  "homepage": "https://github.com/canyagmur/panopto-transcript-extractor#readme",
+  "bugs": {
+    "url": "https://github.com/canyagmur/panopto-transcript-extractor/issues"
+  },
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",

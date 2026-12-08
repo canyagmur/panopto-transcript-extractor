@@ -36,7 +36,7 @@ Requirements: Google Chrome 116+ (or another Chromium browser) and Node.js to bu
 tested with Node 26; see `.nvmrc`).
 
 ```bash
-git clone <this repository>
+git clone https://github.com/canyagmur/panopto-transcript-extractor.git
 cd panopto-transcript-extractor
 npm install
 npm run build
