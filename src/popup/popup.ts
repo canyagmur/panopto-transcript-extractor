@@ -57,85 +57,98 @@ async function render(next: PageState): Promise<void> {
     return;
   }
 
-  show('recording', true);
-  show('methods', true);
   const rec = next.recording;
+  const status = next.status;
   $('rec-title').textContent = rec?.title ?? 'Panopto recording';
   const meta: string[] = [];
   if (rec?.durationSec) meta.push(formatDuration(rec.durationSec));
   if (rec?.recordedAt) meta.push(new Date(rec.recordedAt).toLocaleDateString());
-  meta.push(next.kind === 'embed' ? 'embedded player' : 'viewer');
+  if (next.kind === 'embed') meta.push('embedded player');
   $('rec-meta').textContent = meta.join(' · ');
   $('metadata-error').textContent = next.metadataError ? `Could not read recording details: ${next.metadataError}` : '';
   show('metadata-error', !!next.metadataError);
 
-  // Captions
+  const running = status.state === 'captions' || status.state === 'searching';
+  const capturing = status.state === 'capturing';
+  const hasResults = status.segments > 0;
+
+  // One main action: captions when published, otherwise collecting from the user's own searches.
   const languages = rec?.captionLanguages ?? [];
+  const captionMode = languages.length > 0;
+  show('captions-step', captionMode);
+  show('collect-step', !captionMode);
+  show('capture-alt', captionMode);
+  show('more', true);
+
   const select = $<HTMLSelectElement>('caption-language');
   if (select.options.length !== languages.length) {
     select.replaceChildren(...languages.map((l) => el('option', { value: l.value, textContent: l.label })));
   }
-  const badge = $('captions-badge');
-  if (languages.length) {
-    badge.textContent = `${languages.length} track${languages.length > 1 ? 's' : ''}`;
-    badge.className = 'badge ok';
-  } else {
-    badge.textContent = rec?.hasCaptions === false ? 'none published' : 'unknown';
-    badge.className = 'badge';
+  select.classList.toggle('hidden', languages.length < 2);
+  select.disabled = running;
+  $('captions-help').textContent =
+    languages.length === 1 ? `Captions are published for this recording (${languages[0]!.label}).` : `Captions are published in ${languages.length} languages.`;
+  const captionsButton = $<HTMLButtonElement>('get-captions');
+  captionsButton.disabled = running;
+  const captionsDone = hasResults && status.lastStop?.code === 'completed';
+  captionsButton.textContent = captionsDone ? 'Get transcript again' : 'Get transcript';
+  // Once there is a result, "Open transcript" is the next step; keep a single primary button.
+  captionsButton.classList.toggle('primary', !hasResults);
+
+  $('collect-help').textContent =
+    rec?.hasCaptions === false
+      ? 'No captions are published, so the transcript is collected from Panopto’s search.'
+      : 'Captions could not be found, so the transcript is collected from Panopto’s search.';
+  // The instructions matter until the first search arrives; after that they are noise.
+  show('collect-steps', status.capturedSearches === 0 && !hasResults && !running);
+  const toggleLabel = capturing ? 'Stop collecting' : status.capturedSearches > 0 ? 'Resume collecting' : 'Start collecting';
+  for (const id of ['capture-toggle', 'capture-toggle-alt']) {
+    const button = $<HTMLButtonElement>(id);
+    button.textContent = toggleLabel;
+    button.disabled = running;
   }
-  $('captions-help').textContent = languages.length
-    ? 'Uses the caption track Panopto shows in its player. Preferred when available.'
-    : rec?.hasCaptions === false
-      ? 'This recording has no published captions. Use search capture below.'
-      : 'Caption availability could not be determined.';
-  select.disabled = languages.length === 0;
-  select.classList.toggle('hidden', languages.length === 0);
-
-  const running = next.status.state === 'captions' || next.status.state === 'searching';
-  const capturing = next.status.state === 'capturing' || (running && next.status.capturedSearches > 0);
-  $<HTMLButtonElement>('get-captions').disabled = languages.length === 0 || running;
-
-  // Capture
-  $('capture-badge').textContent = next.status.state === 'capturing' ? 'on' : 'off';
-  $('capture-badge').className = next.status.state === 'capturing' ? 'badge ok' : 'badge';
-  $('capture-toggle').textContent = next.status.state === 'capturing' ? 'Stop capturing' : 'Start capturing';
-  $<HTMLButtonElement>('capture-toggle').disabled = running && !capturing;
-  $('capture-count').textContent = next.status.capturedSearches ? `${next.status.capturedSearches} search(es) captured` : '';
+  $('capture-toggle').classList.toggle('primary', !capturing && !hasResults);
+  show('capture-live', capturing);
+  $('capture-count').textContent = status.capturedSearches
+    ? `Collecting — ${status.capturedSearches} search${status.capturedSearches === 1 ? '' : 'es'} so far`
+    : 'Collecting — search in Panopto now';
 
   // Automated
   $<HTMLButtonElement>('auto-start').disabled = running || !$<HTMLInputElement>('auto-ack').checked;
-  $('template-note').textContent = next.status.learnedTemplate
+  $('template-note').textContent = status.learnedTemplate
     ? 'Will reuse the request format of a search you made in Panopto.'
-    : 'Tip: make one search in Panopto first (capture on) so the exact request format of your Panopto site is used.';
+    : 'Tip: collect one search of your own first so the exact request format of your Panopto site is used.';
 
   // Progress
   show('progress', running);
-  if (running && next.status.progress) {
-    const p = next.status.progress;
-    $('progress-label').textContent = next.status.state === 'captions' ? 'Retrieving captions…' : `Search ${Math.min(p.done + 1, p.total)} of ${p.total}`;
+  if (running && status.progress) {
+    const p = status.progress;
+    $('progress-label').textContent = status.state === 'captions' ? 'Getting captions…' : `Search ${Math.min(p.done + 1, p.total)} of ${p.total}`;
     $<HTMLProgressElement>('progress-bar').max = Math.max(1, p.total);
     $<HTMLProgressElement>('progress-bar').value = p.done;
-    $('progress-detail').textContent = `${p.currentQuery !== null ? `Query: “${p.currentQuery || '(empty)'}” · ` : ''}${next.status.segments} segments so far`;
+    $('progress-detail').textContent = `${p.currentQuery !== null ? `“${p.currentQuery || '(empty query)'}” · ` : ''}${status.segments} lines so far`;
   }
 
-  // Stop reason
-  const stop = next.status.lastStop;
-  show('stop', !!stop && !running);
-  if (stop && !running) {
+  // Outcome of the last job. A plain success is already visible in the result card.
+  const stop = status.lastStop;
+  const showStop = !!stop && !running && !(stop.code === 'completed' && hasResults);
+  show('stop', showStop);
+  if (stop && showStop) {
     const box = $('stop');
     box.className = `notice small ${STOP_TONE[stop.code] ?? 'error'}`;
     box.textContent = `${stopLabel(stop.code)}: ${stop.message}`;
   }
 
-  // Results
-  show('results', next.status.segments > 0);
-  $('seg-count').textContent = String(next.status.segments);
-  if (next.storageKey && next.status.segments > 0) {
+  // Result
+  show('results', hasResults);
+  $<HTMLButtonElement>('reset').disabled = !hasResults || running;
+  $('seg-count').textContent = status.segments.toLocaleString();
+  if (next.storageKey && hasResults) {
     const doc = await loadDocument(next.storageKey);
-    if (doc) $('word-count').textContent = String(doc.segments.reduce((n, s) => n + wordCount(s.cleanedText), 0));
+    if (doc) $('word-count').textContent = doc.segments.reduce((n, s) => n + wordCount(s.cleanedText), 0).toLocaleString();
   }
 
-  schedulePoll(running || next.status.state === 'capturing');
+  schedulePoll(running || capturing);
 }
 
 function schedulePoll(active: boolean): void {
@@ -194,9 +207,11 @@ function bind(): void {
     const language = $<HTMLSelectElement>('caption-language').value;
     void act({ type: 'pte:captions', language });
   });
-  $('capture-toggle').addEventListener('click', () => {
-    void (state?.status.state === 'capturing' ? stopCapture() : startCapture());
-  });
+  for (const id of ['capture-toggle', 'capture-toggle-alt']) {
+    $(id).addEventListener('click', () => {
+      void (state?.status.state === 'capturing' ? stopCapture() : startCapture());
+    });
+  }
   $('auto-ack').addEventListener('change', () => {
     if (state) void render(state);
   });
@@ -221,10 +236,24 @@ function bind(): void {
   });
   $('open-viewer').addEventListener('click', openViewer);
   $('open-viewer-import').addEventListener('click', openViewer);
+  $('open-viewer-more').addEventListener('click', openViewer);
   $('quick-txt').addEventListener('click', async () => {
     if (!state?.storageKey) return;
     const doc = await loadDocument(state.storageKey);
     if (doc) downloadText(exportFilename(doc, 'txt'), exportDocument(doc, 'txt'), 'text/plain');
+  });
+  $('quick-copy').addEventListener('click', async () => {
+    if (!state?.storageKey) return;
+    const doc = await loadDocument(state.storageKey);
+    if (!doc) return;
+    const button = $('quick-copy');
+    try {
+      await navigator.clipboard.writeText(exportDocument(doc, 'txt', { includeHeader: false }));
+      button.textContent = 'Copied ✓';
+    } catch {
+      button.textContent = 'Copy failed';
+    }
+    window.setTimeout(() => (button.textContent = 'Copy text'), 1500);
   });
 
   chrome.runtime.onMessage.addListener((message: ProgressBroadcast) => {

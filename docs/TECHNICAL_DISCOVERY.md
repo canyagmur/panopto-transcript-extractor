@@ -55,11 +55,16 @@ The merged transcript had ~10,000 words and spanned the lecture from opening to 
 - Recording date: parser accepts `SessionStartTime`, `StartTime`, `CreationTime` in ASP.NET
   `/Date(ms)/` or ISO format. **Assumed.**
 
-### Not used (and why)
+### Used only as a fallback
 
 - `GET /Panopto/Pages/Transcription/GenerateSRT.ashx?id=…&language=…` — the "Download captions"
-  handler. It returns SRT without metadata; DeliveryInfo gives the same captions with structure.
-  It is a possible fallback in a later version.
+  handler. It returns SRT without metadata, so DeliveryInfo stays the first choice. The extension
+  sends **one** request here only when the DeliveryInfo caption response is unreadable, empty or
+  HTTP 404/405/410, and never after 401/403/429 or a sign-in redirect. Parameter names are
+  **assumed** from public download tools; verify them on a real deployment (manual test M5).
+
+### Not used (and why)
+
 - Panopto public REST API (`/Panopto/api/v1/...`) — requires OAuth client credentials that
   students do not have, and community answers say it exposes no caption text endpoint.
 
@@ -103,8 +108,8 @@ When a recording has both published captions and searchable speech, the publishe
 as an *approximate* reference. `compareToReference(candidate, reference, { toleranceSec: 5 })` gives
 token recall/precision and per-bin recall. It does not measure completeness against the audio:
 captions may be edited or human-made, and ASR wording differs. Report the result as "agreement with
-the caption track". The function is implemented and tested; it is not yet exposed in the UI (see
-ROADMAP).
+the caption track". The viewer shows it (overall and per interval) when a document holds both a
+timed caption track and search-found segments; the JSON export and quality report include it.
 
 ## 6. Failed or rejected approaches
 

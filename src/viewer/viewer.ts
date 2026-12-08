@@ -24,10 +24,17 @@ let detached = false;
 let doc: TranscriptDocument = createDocument();
 let quality: QualityReport = analyzeQuality(doc);
 
-function banner(message: string, tone: 'info' | 'warn' | 'error' | 'ok' = 'info'): void {
-  const node = $('banner');
-  node.className = `wrap notice ${tone}`;
-  node.textContent = message;
+let bannerTimer: number | undefined;
+/** Show a message under the header. Confirmations fade out on their own; problems stay until dismissed. */
+function banner(message: string, tone: 'info' | 'warn' | 'error' | 'ok' = 'info', sticky = tone !== 'ok'): void {
+  window.clearTimeout(bannerTimer);
+  $('banner').className = `notice row spread ${tone}`;
+  $('banner-text').textContent = message;
+  $('banner-wrap').classList.remove('hidden');
+  if (!sticky) bannerTimer = window.setTimeout(hideBanner, 5000);
+}
+function hideBanner(): void {
+  $('banner-wrap').classList.add('hidden');
 }
 
 /** Synthetic demo. `?demo=captions` adds a caption track so the agreement panel can be seen. */
@@ -90,6 +97,8 @@ function renderTranscript(): void {
   const showGaps = $<HTMLInputElement>('show-gaps').checked;
   const ordered = sortedSegments(doc);
   const list = $('transcript');
+  // A source tag on every line is noise when everything came from one place.
+  const mixedSources = new Set(ordered.map(sourceTag)).size > 1;
   // Gap markers are hidden while filtering: between search hits they would be misleading.
   const gaps = showGaps && !term ? [...quality.gaps] : [];
   const items: HTMLElement[] = [];
@@ -109,7 +118,8 @@ function renderTranscript(): void {
       disabled: s.start === null || sourceTabId === null,
     });
     if (s.start !== null) ts.addEventListener('click', () => void seek(s.start!));
-    const text = el('div', { className: 'text' }, ...highlighted(s.cleanedText, term), el('span', { className: 'src', textContent: sourceTag(s) }));
+    const text = el('div', { className: 'text' }, ...highlighted(s.cleanedText, term));
+    if (mixedSources && sourceTag(s)) text.append(el('span', { className: 'src', textContent: sourceTag(s) }));
     if (showOriginal && s.originalText !== s.cleanedText) text.append(el('span', { className: 'orig', textContent: s.originalText }));
     const li = el('li', { className: 'seg' }, ts, text);
     li.dataset.start = String(s.start ?? '');
@@ -179,13 +189,30 @@ function renderTimeline(): void {
 
 function renderQuality(): void {
   const q = quality;
-  $('completeness').textContent = `Completeness: ${q.completeness.status === 'unknown' ? 'unknown' : 'no data'}. ${q.completeness.explanation}`;
+  $('sum-lines').textContent = q.segmentCount.toLocaleString();
+  $('sum-words').textContent = q.totalWords.toLocaleString();
+  if (q.firstTimestamp !== null && q.lastTimestamp !== null) {
+    $('sum-span').textContent = `${formatShort(q.firstTimestamp)}–${formatShort(q.lastSegmentEnd ?? q.lastTimestamp)}`;
+    $('sum-span-label').textContent = q.recordingDuration === null ? 'time range' : `of ${formatShort(q.recordingDuration)}`;
+  } else {
+    $('sum-span').textContent = '—';
+    $('sum-span-label').textContent = 'time range';
+  }
+  $('sum-gaps').textContent = String(q.gaps.length);
+  $('sum-gaps-label').textContent = q.gaps.length ? `possible gaps · ${formatDuration(q.totalGapSeconds)}` : 'possible gaps';
+
+  $('completeness').textContent =
+    q.completeness.status === 'no-data' ? q.completeness.explanation : `Completeness: unknown. ${q.completeness.explanation}`;
+  const stop = q.stopReason;
+  $('last-run').textContent = stop ? `${stopLabel(stop.code)} — ${stop.message}` : '';
+  $('last-run').className = `small ${!stop || stop.code === 'completed' ? 'muted' : 'warn-text'}`;
+
   const rows: [string, string][] = [
-    ['Speech segments', String(q.segmentCount)],
+    ['Speech lines', String(q.segmentCount)],
     ['Words', q.totalWords.toLocaleString()],
     ['First / last timestamp', q.firstTimestamp === null ? '—' : `${formatShort(q.firstTimestamp)} / ${formatShort(q.lastTimestamp!)}`],
     ['Recording duration', q.recordingDuration === null ? 'unknown' : formatShort(q.recordingDuration)],
-    [`Potential gaps (≥ ${q.gapThresholdSec} s)`, q.gaps.length ? `${q.gaps.length} · ${formatDuration(q.totalGapSeconds)}` : '0'],
+    [`Possible gaps (≥ ${q.gapThresholdSec} s)`, q.gaps.length ? `${q.gaps.length} · ${formatDuration(q.totalGapSeconds)}` : '0'],
     ['Largest gap', q.largestGap ? `${formatDuration(q.largestGap.length)} at ${formatShort(q.largestGap.start)}` : '—'],
     ['Duplicates received', String(q.duplicateCount)],
     ['Overlapping pairs', String(q.overlapCount)],
@@ -198,10 +225,11 @@ function renderQuality(): void {
   ];
   $('stats').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
 
-  const warnings = [...q.warnings];
-  if (q.stopReason) warnings.unshift(`Last job: ${q.stopReason.message}`);
-  $('warnings').replaceChildren(...warnings.map((w) => el('li', { textContent: w })));
-  $('warnings-card').classList.toggle('hidden', warnings.length === 0);
+  $('warnings').replaceChildren(...q.warnings.map((w) => el('li', { textContent: w })));
+  $('warnings-count').textContent = `(${q.warnings.length})`;
+  $('warnings-card').classList.toggle('hidden', q.warnings.length === 0);
+  $('queries-count').textContent = `(${q.queries.length})`;
+  $('gaps-count').textContent = `(${q.gaps.length})`;
 
   const tbody = $('queries').querySelector('tbody')!;
   tbody.replaceChildren(
@@ -274,7 +302,7 @@ function renderHeader(): void {
   const meta: string[] = [];
   if (r?.recordedAt) meta.push(new Date(r.recordedAt).toLocaleDateString());
   if (r?.durationSec) meta.push(formatDuration(r.durationSec));
-  meta.push(`${quality.segmentCount} segments`);
+  meta.push(`${quality.segmentCount.toLocaleString()} lines`);
   if (demo) meta.push('demo data (synthetic)');
   if (detached) meta.push('local copy with imports');
   $('meta').textContent = meta.join(' · ');
@@ -324,19 +352,36 @@ async function handleImport(files: FileList): Promise<void> {
 
 function bind(): void {
   const select = $<HTMLSelectElement>('export-format');
-  select.replaceChildren(...EXPORT_FORMATS.filter((f) => f.id !== 'report').map((f) => el('option', { value: f.id, textContent: f.label })));
+  select.replaceChildren(...EXPORT_FORMATS.map((f) => el('option', { value: f.id, textContent: f.label })));
+  const savedFormat = localStorage.getItem('pte:export-format');
+  if (savedFormat && EXPORT_FORMATS.some((f) => f.id === savedFormat)) select.value = savedFormat;
+  select.addEventListener('change', () => localStorage.setItem('pte:export-format', select.value));
   $('export').addEventListener('click', () => {
     const format = select.value as ExportFormat;
     if (!doc.segments.length) return banner('Nothing to export yet.', 'warn');
     const info = EXPORT_FORMATS.find((f) => f.id === format)!;
+    if (format === 'report') return downloadText(exportFilename(doc, 'report'), exportDocument(doc, 'report'), info.mime);
     if (format === 'srt' && quality.estimatedEndTimes > 0) {
       banner(`SRT has no way to mark estimated values: ${quality.estimatedEndTimes} cue end times in this file are estimated. The JSON, CSV and VTT exports label them.`, 'warn');
     }
     downloadText(exportFilename(doc, format), exportDocument(doc, format, { generatorVersion: version() }), info.mime);
   });
-  $('export-report').addEventListener('click', () => {
-    downloadText(exportFilename(doc, 'report'), exportDocument(doc, 'report'), 'text/markdown');
+  $('banner-close').addEventListener('click', hideBanner);
+  // "/" focuses the search box, Escape clears it.
+  document.addEventListener('keydown', (e) => {
+    const search = $<HTMLInputElement>('search');
+    if (e.key === '/' && document.activeElement !== search && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    } else if (e.key === 'Escape' && document.activeElement === search && search.value) {
+      search.value = '';
+      renderTranscript();
+    }
   });
+  // Keep the sticky toolbar just under the (wrapping) sticky header.
+  const header = document.querySelector<HTMLElement>('.page-header')!;
+  new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`)).observe(header);
   $<HTMLInputElement>('import-input').addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement;
     if (input.files?.length) void handleImport(input.files).finally(() => (input.value = ''));
@@ -355,7 +400,7 @@ function bind(): void {
       .join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      banner('Transcript copied to the clipboard.', 'ok');
+      banner(`Copied ${doc.segments.length.toLocaleString()} lines to the clipboard.`, 'ok');
     } catch {
       banner('Copying failed. Use Download instead.', 'error');
     }
@@ -374,7 +419,7 @@ async function init(): Promise<void> {
   bind();
   if (demo) {
     doc = buildDemoDocument(params.get('demo') === 'captions');
-    banner('Demo mode: showing synthetic data generated locally. No real recording is involved.', 'info');
+    banner('Demo mode: showing synthetic data generated locally. No real recording is involved.', 'info', true);
   } else if (storageKey) {
     const loaded = await loadDocument(storageKey);
     if (loaded) doc = loaded;

@@ -19,7 +19,7 @@
 ## Where data is kept
 
 - Collected transcripts are kept in `chrome.storage.session`, which Chrome holds **in memory only**.
-  It is deleted when you close the browser (or when you click "Clear" in the popup). This lets a job
+  It is deleted when you close the browser (or when you click "Clear transcript" under "More options" in the popup). This lets a job
   survive closing the popup without writing lecture content to disk.
 - Exports (TXT, JSON, CSV, Markdown, SRT, VTT, quality report) are created locally and saved through
   your browser's normal download mechanism. Where they go after that is up to you.

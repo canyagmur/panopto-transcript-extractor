@@ -8,7 +8,7 @@ your browser. No servers, accounts, API keys or AI subscriptions are involved.
 > Respect your institution's rules and Panopto's terms. See
 > [docs/ACCESS_AND_PERMISSIONS.md](docs/ACCESS_AND_PERMISSIONS.md).
 
-![Transcript viewer (synthetic demo data)](docs/screenshots/viewer-light-search-demo.jpg)
+![Transcript viewer (synthetic demo data)](docs/screenshots/viewer-light-demo.jpg)
 
 ## Why this exists
 
@@ -32,7 +32,8 @@ reconstruction, the quality analysis and the export pipeline.
 
 ## Install (unpacked, for now)
 
-Requirements: Google Chrome 116+ (or another Chromium browser), Node.js 20+.
+Requirements: Google Chrome 116+ (or another Chromium browser) and Node.js to build it (developed and
+tested with Node 26; see `.nvmrc`).
 
 ```bash
 git clone <this repository>
@@ -52,26 +53,32 @@ After pulling changes, run `npm run build` again and click the reload icon on th
 
 1. Open a Panopto recording (an address like `https://<school>.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=…`).
    If the player is embedded in a course page, the popup links you to the recording itself.
-2. Click the extension icon. It shows the title, duration and whether captions are published.
-3. Choose a method:
-   - **1 · Published captions** → *Get captions*.
-   - **2 · Capture my searches** → *Start capturing*, then search for common words (`the`, `and`,
-     `so`, `we`, …) in Panopto's own search box. Each search adds its matching lines. You can close
-     the popup while you search.
-   - **3 · Automated search (advanced)** → only if your institution permits automated access. Tick
-     the confirmation; the extension then runs a short, bounded list of searches one at a time and
-     stops at any sign-in, access or rate-limit response.
-4. Click **Open transcript & export** to read, search and copy the transcript, check the coverage
-   timeline and quality panel, import more files, and download.
+2. Click the extension icon. The popup shows one main action that fits the recording:
+   - **Captions are published** → click **Get transcript**. Done.
+   - **No captions** → click **Start collecting**, then search for short common words (`the`, `and`,
+     `is`, `we`, …) in Panopto's own *Search* box next to the video. Every search adds the lines it
+     finds; the popup shows a live count. You can close the popup while you search.
+3. Click **Open transcript** to read, search (press `/`), copy and download it, or use **Copy text** /
+   **Download .txt** straight from the popup.
+
+**More options** in the popup holds the rest: collecting from searches even when captions exist,
+importing files, clearing the collected transcript, and **Automated search (advanced)**, which you
+should use only if your institution permits automated access: after you tick a confirmation it runs a
+short, bounded list of searches one at a time and stops at any sign-in, access or rate-limit response.
+
+The viewer shows a short summary (lines, words, time range, possible gaps), a coverage timeline and,
+when both captions and search results exist, how well they agree. Notes, gaps, per-search
+contributions and all statistics are one click away. Every export format, including the quality
+report, is in the **Download** menu, and the viewer remembers the format you last chose.
 
 You can export partial results at any time. Collected data stays in browser memory until you close
-the browser or click **Clear**, so export what you want to keep.
+the browser or clear it, so export what you want to keep.
 
 ### Supported acquisition methods
 
 | Provider | Source | Network requests by the extension |
 |---|---|---|
-| A · Published captions | Panopto caption track (WebVTT/SRT-equivalent structured captions) | 2 (metadata + captions) |
+| A · Published captions | Panopto caption track; if that response is unreadable or empty, the viewer's caption download link (SRT) | 2–3 (metadata + captions, + 1 fallback) |
 | B · Captured searches | Responses to your own searches in Panopto's UI | 0 |
 | B · Automated search | Bounded list of searches (opt-in) | ≤ 60, sequential, ≥ 1 s apart |
 | C · Local import | Panopto search JSON, HAR files, caption JSON, SRT, WebVTT, TXT, this extension's JSON | 0 (offline) |
@@ -111,7 +118,7 @@ Details: [PRIVACY.md](PRIVACY.md).
 ## Development
 
 ```bash
-npm run check        # strict typecheck + 121 tests + build
+npm run check        # strict typecheck + 133 tests + build
 npm test             # tests only
 npm run watch        # rebuild on change
 npm run mock-server  # synthetic Panopto viewer at http://localhost:8765 for end-to-end testing
@@ -125,7 +132,8 @@ Plans: [docs/ROADMAP.md](docs/ROADMAP.md). Context for contributors: [docs/PROJE
 
 ## Screenshots
 
-All screenshots use **synthetic demo data** (`viewer.html?demo=1`), not a real lecture.
+All screenshots use **synthetic demo data** (`viewer.html?demo`, or `?demo=captions` for the caption
+agreement panel), not a real lecture.
 
 | Viewer (dark) | Popup |
 |---|---|

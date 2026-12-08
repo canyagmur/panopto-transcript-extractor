@@ -22,8 +22,8 @@ permissions). Course creators can also disable downloads for viewers.
 
 | Workflow | Requests sent by the extension | Assessment |
 |---|---|---|
-| **Published captions** (default when captions exist) | One metadata request and one caption request. Both are the same requests the Panopto viewer itself makes to display captions in the player. | Uses the viewer's own interface to obtain text the user can already see. Captions are an accessibility feature offered to viewers. |
-| **Capture my searches** (default for recordings without captions) | **None.** The user types searches into Panopto's own search box; the extension records the responses the page already received. | The user is operating the supported interface by hand. The extension only saves what is shown. |
+| **Published captions** (default when captions exist) | One metadata request and one caption request — the same requests the Panopto viewer itself makes to display captions in the player. Only if that caption response is unreadable or empty: one request to the viewer's own "Download captions" link. | Uses the viewer's own interface to obtain text the user can already see. Captions are an accessibility feature offered to viewers. |
+| **Collect from my searches** (default for recordings without captions) | **None.** The user types searches into Panopto's own search box; the extension records the responses the page already received. | The user is operating the supported interface by hand. The extension only saves what is shown. |
 | **Local import** | None (offline). | Works on files the user already has. |
 | **Automated search** (advanced, off by default) | A bounded list of search requests (default 30, hard maximum 60), one at a time, ≥ 1 s apart (default 2 s). | **This is automated access to an undocumented endpoint.** Panopto's AUP appears to prohibit it unless explicitly authorized. It is available only after the user ticks a per-job confirmation that they have permission. |
 

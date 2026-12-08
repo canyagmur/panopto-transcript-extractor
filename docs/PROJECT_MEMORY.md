@@ -75,7 +75,9 @@ overlaps, cookie export, broad host permissions, service-worker jobs.
 - Untimed TXT imports are excluded from the timeline and subtitle exports.
 - Imports in the viewer go to a separate "workspace" copy, so the live Panopto tab document is never
   overwritten. A later popup action on the tab will not include those imports.
-- Reference comparison is implemented and tested but not shown in the UI yet.
+- Caption agreement is shown only when a document has both a timed caption track and search-found
+  segments. It measures agreement with the captions, not completeness against the audio.
+- The `GenerateSRT.ashx` fallback's parameter names (`id`, `language`) are assumed, not verified.
 
 ## Outstanding tasks
 

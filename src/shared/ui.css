@@ -83,6 +83,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 }
 button.primary { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 button.danger { color: var(--error); }
+button.ghost, .button.ghost { background: transparent; border-color: transparent; }
+button.ghost:hover:not(:disabled), .button.ghost:hover { border-color: var(--border); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 select, input[type='number'], input[type='search'], input[type='text'], textarea {
@@ -123,3 +125,4 @@ select, input[type='number'], input[type='search'], input[type='text'], textarea
 .stack { display: flex; flex-direction: column; gap: 8px; }
 
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.warn-text { color: var(--warn); }

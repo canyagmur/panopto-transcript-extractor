@@ -10,9 +10,11 @@ adds paid APIs, cloud services, accounts or AI dependencies to the core.
 - [ ] If H1 holds (an empty query returns everything), make "single empty-query request" the recommended
       search path, and add it to capture guidance if the Panopto UI allows empty searches.
 - [ ] If H3 finds supported pagination, use it (still bounded and sequential).
-- [ ] Expose **reference comparison** in the viewer when both captions and search segments exist
+- [x] Expose **reference comparison** in the viewer when both captions and search segments exist
       ("agreement with caption track", per-interval chart).
-- [ ] `GenerateSRT.ashx` as a caption fallback when DeliveryInfo captions fail.
+- [x] `GenerateSRT.ashx` as a caption fallback when DeliveryInfo captions fail.
+- [x] Simplify the popup (one main action per recording) and the viewer (summary + collapsible detail).
+- [x] Continuous integration (GitHub Actions: typecheck, tests, build).
 - [ ] Popup: show the per-query table live during automated runs.
 - [ ] Optional host permission (requested at runtime) to support players embedded in LMS iframes
       without opening the recording directly.
@@ -33,7 +35,7 @@ adds paid APIs, cloud services, accounts or AI dependencies to the core.
 
 ## Release preparation (Phase 4)
 
-- [ ] Screenshots from a real (permitted) recording or the mock server.
+- [x] Screenshots from synthetic demo data (`docs/screenshots/`); replace with mock-server shots if useful.
 - [ ] Chrome Web Store listing text, privacy-practices form (data use: none collected), single-purpose
       statement, permission justifications (see PRIVACY.md).
 - [ ] Decide whether the automated-search mode ships in the store build at all, or only in source

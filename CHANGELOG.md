@@ -3,6 +3,27 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- Simpler popup: one main action chosen from the recording (**Get transcript** when captions are
+  published, otherwise **Start collecting** with three short steps and a live search count). Copy
+  and download straight from the popup. Automated search, import and clear moved under
+  **More options**.
+- Simpler viewer: export formats (including the quality report) in one **Download** menu that
+  remembers the last choice; a four-number summary instead of a 14-row table; notes, gaps, searches
+  and all statistics in collapsible sections; source tags only when sources are mixed;
+  `/` focuses search and Escape clears it; dismissible messages; better narrow-window layout.
+
+### Added
+- Caption agreement panel: when a recording has both a timed caption track and search results, the
+  viewer, JSON export and quality report show how many caption words search also found, per interval.
+- Caption fallback: if the DeliveryInfo caption response is unreadable, empty or unavailable, one
+  request to the viewer's caption download handler (`GenerateSRT.ashx`). Never tried after a
+  sign-in, access or rate-limit refusal.
+- `viewer.html?demo=captions` demo; mock-server recording `5555…` for the fallback.
+- GitHub Actions workflow (typecheck, 133 tests, build).
+
 ## [0.1.0] — 2026-12-07 (unreleased MVP)
 
 ### Added

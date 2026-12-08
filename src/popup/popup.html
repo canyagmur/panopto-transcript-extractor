@@ -9,108 +9,120 @@
   <body>
     <header class="row header">
       <img src="icons/icon-32.png" width="20" height="20" alt="" />
-      <h1>Transcript Extractor</h1>
+      <div class="grow">
+        <h1 id="rec-title">Transcript Extractor</h1>
+        <div class="muted small" id="rec-meta"></div>
+      </div>
     </header>
 
     <main class="stack">
       <section id="loading" class="muted small">Checking this page…</section>
 
+      <!-- Not a Panopto recording -->
       <section id="unsupported" class="hidden stack">
         <div class="notice warn" id="unsupported-reason"></div>
         <div id="embedded" class="hidden stack small">
           <span>This page contains a Panopto player. Open the recording directly:</span>
           <ul id="embedded-list"></ul>
         </div>
-        <button id="open-viewer-import">Open viewer to import files…</button>
+        <button id="open-viewer-import">Import transcript files…</button>
       </section>
 
-      <section id="recording" class="hidden card stack">
-        <div>
-          <h2 id="rec-title">—</h2>
-          <div class="muted small" id="rec-meta"></div>
+      <div id="metadata-error" class="notice warn hidden small"></div>
+
+      <!-- Main action: captions when published, otherwise collecting from the user's own searches -->
+      <section id="captions-step" class="hidden card stack">
+        <p class="lead" id="captions-help">Captions are published for this recording.</p>
+        <div class="row">
+          <select id="caption-language" aria-label="Caption language" class="hidden"></select>
+          <button id="get-captions" class="primary grow">Get transcript</button>
         </div>
-        <div class="row small" id="rec-sources"></div>
-        <div id="metadata-error" class="notice warn hidden small"></div>
       </section>
 
-      <section id="methods" class="hidden stack">
-        <div class="card stack method">
-          <div class="row spread">
-            <h3>1 · Published captions</h3>
-            <span class="badge" id="captions-badge">checking</span>
-          </div>
-          <p class="small muted" id="captions-help">Uses the caption track Panopto shows in its player. Preferred when available.</p>
-          <div class="row">
-            <select id="caption-language" aria-label="Caption language"></select>
-            <button id="get-captions" class="primary">Get captions</button>
-          </div>
+      <section id="collect-step" class="hidden card stack">
+        <p class="lead" id="collect-help">
+          No captions are published, so the transcript is collected from Panopto’s search.
+        </p>
+        <ol class="steps small" id="collect-steps">
+          <li>Click <strong>Start collecting</strong>.</li>
+          <li>Search words in Panopto’s <em>Search</em> box (left of the video). Short common words like
+            <span class="mono">the</span>, <span class="mono">and</span>, <span class="mono">is</span> find the most lines.</li>
+          <li>Every search adds the lines it finds. Open the transcript when you are done.</li>
+        </ol>
+        <button id="capture-toggle" class="primary">Start collecting</button>
+        <div class="row small live hidden" id="capture-live">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="capture-count">Collecting — search in Panopto now</span>
         </div>
-
-        <div class="card stack method">
-          <div class="row spread">
-            <h3>2 · Capture my searches</h3>
-            <span class="badge" id="capture-badge">off</span>
-          </div>
-          <p class="small muted">
-            Search for words in Panopto's own search box (left panel of the player). Each search you make adds the
-            matching transcript lines here. The extension sends no requests of its own.
-          </p>
-          <div class="row">
-            <button id="capture-toggle">Start capturing</button>
-            <span class="small muted" id="capture-count"></span>
-          </div>
-        </div>
-
-        <details class="card method" id="auto-details">
-          <summary><h3>3 · Automated search <span class="badge warn">advanced</span></h3></summary>
-          <div class="stack auto-body">
-            <div class="notice warn small">
-              Panopto's Acceptable Use Policy restricts automated access. Use this only if your institution or
-              Panopto has permitted it. The extension sends a short, bounded list of searches one at a time and stops
-              on any sign-in, access or rate-limit response.
-            </div>
-            <label class="row small ack">
-              <input type="checkbox" id="auto-ack" />
-              <span>I confirm that automated searching of this recording is permitted for me.</span>
-            </label>
-            <div class="row small">
-              <label>Max searches <input type="number" id="auto-max" min="1" max="60" value="30" /></label>
-              <label>Delay (s) <input type="number" id="auto-delay" min="1" max="30" step="0.5" value="2" /></label>
-            </div>
-            <label class="small stack">
-              <span>Search terms (one per line; first line empty = empty query)</span>
-              <textarea id="auto-queries" rows="4" spellcheck="false"></textarea>
-            </label>
-            <div class="small muted" id="template-note"></div>
-            <button id="auto-start" disabled>Start automated search</button>
-          </div>
-        </details>
       </section>
 
       <section id="progress" class="hidden card stack">
         <div class="row spread">
           <strong id="progress-label">Working…</strong>
-          <button id="cancel" class="danger">Cancel</button>
+          <button id="cancel" class="small-button danger">Cancel</button>
         </div>
         <progress id="progress-bar" max="1" value="0"></progress>
         <div class="small muted" id="progress-detail"></div>
       </section>
 
-      <section id="stop" class="hidden notice small"></section>
+      <section id="stop" class="hidden notice small" role="status"></section>
 
-      <section id="results" class="hidden stack">
-        <div class="row spread small">
-          <span><strong id="seg-count">0</strong> segments · <span id="word-count">0</span> words</span>
-          <button id="reset" class="small-button danger" title="Discard the collected transcript for this recording">Clear</button>
+      <!-- Result -->
+      <section id="results" class="hidden card stack result">
+        <div class="row spread">
+          <span><strong id="seg-count">0</strong> lines · <span id="word-count">0</span> words</span>
         </div>
+        <button id="open-viewer" class="primary">Open transcript</button>
         <div class="row">
-          <button id="open-viewer" class="primary grow">Open transcript &amp; export</button>
-          <button id="quick-txt" title="Download text with timestamps">Download .txt</button>
+          <button id="quick-copy" class="grow" title="Copy the transcript with timestamps">Copy text</button>
+          <button id="quick-txt" class="grow" title="Download the transcript with timestamps">Download .txt</button>
         </div>
       </section>
+
+      <!-- Everything else -->
+      <details id="more" class="hidden more">
+        <summary>More options</summary>
+        <div class="stack more-body">
+          <div class="stack" id="capture-alt">
+            <strong class="small">Collect from my searches instead</strong>
+            <p class="small muted">Records the lines Panopto returns when you search in its player. The extension sends no requests of its own.</p>
+            <button id="capture-toggle-alt">Start collecting</button>
+          </div>
+
+          <details class="stack" id="auto-details">
+            <summary class="small"><strong>Automated search</strong> <span class="badge warn">advanced</span></summary>
+            <div class="stack auto-body">
+              <div class="notice warn small">
+                Panopto’s Acceptable Use Policy restricts automated access. Use this only if your institution or
+                Panopto has permitted it. Searches run one at a time, are capped, and stop on any sign-in, access or
+                rate-limit response.
+              </div>
+              <label class="row small ack">
+                <input type="checkbox" id="auto-ack" />
+                <span>I confirm that automated searching of this recording is permitted for me.</span>
+              </label>
+              <div class="row small">
+                <label>Max searches <input type="number" id="auto-max" min="1" max="60" value="30" /></label>
+                <label>Delay (s) <input type="number" id="auto-delay" min="1" max="30" step="0.5" value="2" /></label>
+              </div>
+              <label class="small stack">
+                <span>Search terms (one per line; first line empty = empty query)</span>
+                <textarea id="auto-queries" rows="4" spellcheck="false"></textarea>
+              </label>
+              <div class="small muted" id="template-note"></div>
+              <button id="auto-start" disabled>Start automated search</button>
+            </div>
+          </details>
+
+          <div class="row">
+            <button id="open-viewer-more" class="grow">Import files…</button>
+            <button id="reset" class="grow danger" title="Discard the collected transcript for this recording">Clear transcript</button>
+          </div>
+        </div>
+      </details>
     </main>
 
-    <footer class="small muted">Runs locally. Nothing is sent anywhere. Unofficial; not affiliated with Panopto.</footer>
+    <footer class="small muted">Runs locally — nothing leaves your browser. Not affiliated with Panopto.</footer>
     <script src="popup.js" type="module"></script>
   </body>
 </html>
