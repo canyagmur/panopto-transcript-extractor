@@ -1,0 +1,25 @@
+body {
+  width: 380px;
+  min-height: 200px;
+  padding: 12px;
+}
+.header { margin-bottom: 10px; }
+.spread { justify-content: space-between; }
+.grow { flex: 1; }
+.method p { margin: 0; }
+#rec-title { word-break: break-word; }
+details.method summary {
+  cursor: pointer;
+  list-style: none;
+}
+details.method summary::-webkit-details-marker { display: none; }
+details.method summary h3::before { content: '▸ '; color: var(--text-muted); }
+details.method[open] summary h3::before { content: '▾ '; }
+.auto-body { margin-top: 8px; }
+.ack { align-items: flex-start; flex-wrap: nowrap; }
+.ack input { margin-top: 3px; }
+input[type='number'] { width: 64px; }
+textarea { width: 100%; resize: vertical; font-family: var(--mono); font-size: 12px; }
+footer { margin-top: 12px; text-align: center; }
+#embedded-list { margin: 0; padding-left: 18px; word-break: break-all; }
+.small-button { padding: 2px 8px; font-size: 12px; }

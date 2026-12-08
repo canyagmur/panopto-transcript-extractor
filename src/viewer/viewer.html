@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transcript — Panopto Transcript Extractor</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="wrap row spread">
+        <div class="stack tight">
+          <h1 id="title">Transcript</h1>
+          <div class="muted small" id="meta"></div>
+        </div>
+        <div class="row">
+          <label class="button" for="import-input" title="Import JSON search responses, HAR, SRT, VTT or TXT files">Import files…</label>
+          <input type="file" id="import-input" multiple accept=".json,.har,.srt,.vtt,.txt,application/json,text/plain,text/vtt" class="visually-hidden" />
+          <select id="export-format" aria-label="Export format"></select>
+          <button id="export" class="primary">Download</button>
+          <button id="export-report" title="Download the transcript quality report (Markdown)">Quality report</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="banner" class="wrap hidden"></div>
+
+    <main class="wrap layout">
+      <section class="transcript-pane">
+        <div class="toolbar row">
+          <input type="search" id="search" placeholder="Search transcript…" aria-label="Search transcript" />
+          <span class="small muted" id="search-count"></span>
+          <label class="small row"><input type="checkbox" id="show-original" /> Original text</label>
+          <label class="small row"><input type="checkbox" id="show-gaps" checked /> Show gaps</label>
+          <button id="copy">Copy text</button>
+        </div>
+        <ol id="transcript" class="transcript" aria-live="polite"></ol>
+        <div id="empty" class="empty hidden">
+          <h2>No transcript yet</h2>
+          <p class="muted">Use the extension popup on a Panopto recording, or import files (Panopto search JSON, HAR, SRT, VTT or TXT).</p>
+        </div>
+      </section>
+
+      <aside class="quality-pane stack">
+        <section class="card stack">
+          <h2>Coverage &amp; quality</h2>
+          <div id="completeness" class="notice info small"></div>
+          <dl id="stats" class="stats"></dl>
+        </section>
+        <section class="card stack">
+          <div class="row spread"><h2>Timeline</h2><span class="small muted" id="timeline-legend"></span></div>
+          <div id="timeline" class="timeline" role="img" aria-label="Recovered segments over the recording"></div>
+          <p class="small muted">Bars show recovered segments; amber bands are potential gaps (no speech recovered — possibly silence). Click to jump.</p>
+        </section>
+        <section class="card stack" id="warnings-card">
+          <h2>Caveats</h2>
+          <ul id="warnings" class="small"></ul>
+        </section>
+        <details class="card" id="queries-card">
+          <summary><h2>Search contributions</h2></summary>
+          <div class="table-wrap">
+            <table id="queries" class="small">
+              <thead><tr><th>#</th><th>Query</th><th>Returned</th><th>New</th><th>Total</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="card" id="gaps-card">
+          <summary><h2>Potential gaps</h2></summary>
+          <ul id="gaps" class="small"></ul>
+        </details>
+      </aside>
+    </main>
+
+    <footer class="wrap small muted">
+      Panopto Transcript Extractor · runs locally · data is kept in browser memory until you close the browser · unofficial, not affiliated with Panopto.
+    </footer>
+    <script src="viewer.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+# Title: Synthetic export
+[00:00:05] First line of speech.
+[00:01:10] Second line
+continues here.
+1:02:03 - Late remark with short stamp.

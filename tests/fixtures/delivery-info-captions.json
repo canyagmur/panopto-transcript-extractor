@@ -1,0 +1,7 @@
+{
+  "Delivery": {
+    "SessionName": "Synthetic Lecture 4: Captioned",
+    "Duration": 600,
+    "AvailableCaptions": [ { "Language": 0, "LanguageName": "English" }, { "Language": 7 } ]
+  }
+}

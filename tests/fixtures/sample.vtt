@@ -1,0 +1,15 @@
+WEBVTT
+Kind: captions
+
+NOTE This is a comment block
+
+1
+00:00:01.000 --> 00:00:03.500 align:start
+<v Lecturer>Hello and welcome.</v>
+
+00:03.500 --> 00:06.500
+Today we <c.yellow>discuss</c> equilibria.
+
+7 (end estimated)
+00:01:10.000 --> 00:01:12.000
+An estimated cue.

@@ -1,0 +1,25 @@
+{
+  "name": "panopto-transcript-extractor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local, privacy-preserving Chrome extension for obtaining, reconstructing, inspecting and exporting Panopto lecture transcripts the user is authorized to access.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "evaluate": "node scripts/build.mjs --evaluate && node dist-eval/evaluate.js",
+    "mock-server": "node scripts/build.mjs --mock-server && node dist-eval/mock-panopto-server.js",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

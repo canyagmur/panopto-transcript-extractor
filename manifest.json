@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Panopto Transcript Extractor",
+  "short_name": "Transcript Extractor",
+  "version": "0.1.0",
+  "description": "Get, reconstruct, inspect and export transcripts of Panopto recordings you can access. Runs locally; sends nothing anywhere.",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Panopto Transcript Extractor",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
+  }
+}

@@ -1,0 +1,14 @@
+1
+00:00:01,000 --> 00:00:03,500
+Hello and welcome.
+
+2
+00:00:03,500 --> 00:00:06,500
+<i>Today</i> we discuss
+equilibria.
+
+broken block without timing
+
+3
+01:02:03,250 --> 01:02:05,000
+{\an8}Late remark.

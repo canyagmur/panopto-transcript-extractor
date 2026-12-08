@@ -1,0 +1,13 @@
+{
+  "Error": false,
+  "ErrorMessage": null,
+  "Events": [
+    { "Data": "So today we will talk about <span class=\"highlight\">the</span> basic model.", "EventTargetType": "MachineTranscript", "PublicId": "aaaaaaaa-0000-4000-a000-000000000002", "Time": 12.5 },
+    { "Data": "Welcome everyone to <b>the</b> first lecture.", "EventTargetType": "MachineTranscript", "PublicId": "aaaaaaaa-0000-4000-a000-000000000001", "Time": 3.2 },
+    { "Data": "We say A &amp; B are players &lt;i&gt; and j&gt; &#8212; fine.", "EventTargetType": "MachineTranscript", "PublicId": "aaaaaaaa-0000-4000-a000-000000000003", "Time": 61.04 },
+    { "Data": "SLIDE 2: THE BASIC MODEL", "EventTargetType": "OCR", "PublicId": "bbbbbbbb-0000-4000-a000-000000000001", "Time": 12.0 },
+    { "Data": "A note someone typed", "EventTargetType": "UserNote", "PublicId": "cccccccc-0000-4000-a000-000000000001", "Time": 30 },
+    { "Data": null, "EventTargetType": "MachineTranscript", "PublicId": "dddddddd-0000-4000-a000-000000000001", "Time": 40 },
+    { "Data": "No time here", "EventTargetType": "MachineTranscript", "PublicId": "dddddddd-0000-4000-a000-000000000002" }
+  ]
+}

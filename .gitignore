@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-eval/
+*.zip
+.DS_Store
+coverage/
+# Never commit real lecture data, captures or session information.
+private/
+captures/
+*.local.json
+.env

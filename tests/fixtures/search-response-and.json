@@ -1,0 +1,8 @@
+{
+  "Error": false,
+  "ErrorMessage": null,
+  "Events": [
+    { "Data": "So today we will talk about the basic model <b>and</b> its assumptions.", "EventTargetType": "MachineTranscript", "PublicId": "aaaaaaaa-0000-4000-a000-000000000002", "Time": 12.5 },
+    { "Data": "Payoffs <b>and</b> strategies come next.", "EventTargetType": "MachineTranscript", "PublicId": "aaaaaaaa-0000-4000-a000-000000000004", "Time": 140.75 }
+  ]
+}
