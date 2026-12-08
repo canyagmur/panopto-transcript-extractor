@@ -87,3 +87,4 @@ details summary h2 { display: inline; }
 #warnings, #gaps { margin: 0; padding-left: 18px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 footer { padding: 16px 20px 32px; }
+.small-chart { height: 48px; cursor: default; }

@@ -17,6 +17,8 @@ export interface HttpResponse {
 export interface HttpClient {
   /** POST an `application/x-www-form-urlencoded` body to a same-origin path. */
   postForm(path: string, fields: Record<string, string>, signal?: AbortSignal): Promise<HttpResponse>;
+  /** GET a same-origin path with query parameters. */
+  get(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<HttpResponse>;
 }
 
 export type Classified =
@@ -64,26 +66,39 @@ export function classifyServerMessage(message: string | undefined): { kind: Excl
 
 /** Same-origin fetch client used inside the Panopto page (content script). */
 export function createPageHttpClient(origin: string): HttpClient {
+  const send = async (url: URL, init: RequestInit, signal?: AbortSignal): Promise<HttpResponse> => {
+    if (url.origin !== origin) throw new Error('Refusing to send a request to a different origin.');
+    const response = await fetch(url.toString(), {
+      ...init,
+      credentials: 'same-origin',
+      redirect: 'follow',
+      cache: 'no-store',
+      ...(signal ? { signal } : {}),
+    });
+    return {
+      status: response.status,
+      redirected: response.redirected,
+      finalUrl: response.url,
+      contentType: response.headers.get('content-type') ?? '',
+      bodyText: await response.text(),
+    };
+  };
   return {
-    async postForm(path, fields, signal) {
+    postForm(path, fields, signal) {
+      return send(
+        new URL(path, origin),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: new URLSearchParams(fields).toString(),
+        },
+        signal,
+      );
+    },
+    get(path, params, signal) {
       const url = new URL(path, origin);
-      if (url.origin !== origin) throw new Error('Refusing to send a request to a different origin.');
-      const response = await fetch(url.toString(), {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-        body: new URLSearchParams(fields).toString(),
-        redirect: 'follow',
-        cache: 'no-store',
-        ...(signal ? { signal } : {}),
-      });
-      return {
-        status: response.status,
-        redirected: response.redirected,
-        finalUrl: response.url,
-        contentType: response.headers.get('content-type') ?? '',
-        bodyText: await response.text(),
-      };
+      for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+      return send(url, { method: 'GET' }, signal);
     },
   };
 }

@@ -19,11 +19,14 @@ import { DEFAULT_QUERIES, defaultTemplate, runSearchJob, sanitizeOptions } from 
 const RID = '00000000-0000-4000-a000-000000000000';
 
 function server(handler: (fields: Record<string, string>) => unknown): HttpClient {
-  return {
-    async postForm(_path, fields) {
-      return { status: 200, redirected: false, finalUrl: '', contentType: 'application/json', bodyText: JSON.stringify(handler(fields)) };
-    },
-  };
+  const respond = async (fields: Record<string, string>) => ({
+    status: 200,
+    redirected: false,
+    finalUrl: '',
+    contentType: 'application/json',
+    bodyText: JSON.stringify(handler(fields)),
+  });
+  return { postForm: async (_path, fields) => respond(fields), get: async (_path, params) => respond(params) };
 }
 
 interface Scenario {

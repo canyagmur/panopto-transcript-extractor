@@ -1,7 +1,9 @@
+import { compareSearchWithCaptions } from '../core/evaluation';
 import { analyzeQuality, type QualityReport } from '../core/quality';
-import { createDocument, sortedSegments, withEffectiveEnds } from '../core/reconstruction';
+import { createDocument, mergeSegments, sortedSegments, withEffectiveEnds } from '../core/reconstruction';
 import { formatClock, formatDuration, formatShort } from '../core/time';
-import { generateLecture, simulateSearch } from '../dev/synthetic';
+import { generateLecture, simulateCaptions, simulateSearch } from '../dev/synthetic';
+import { parseCaptionsResponse } from '../parsers/panopto';
 import { EXPORT_FORMATS, exportDocument, exportFilename, stopLabel, type ExportFormat } from '../exporters';
 import { importIntoDocument } from '../providers/importProvider';
 import { DEFAULT_QUERIES, ingestSearchResponse } from '../providers/searchProvider';
@@ -28,14 +30,20 @@ function banner(message: string, tone: 'info' | 'warn' | 'error' | 'ok' = 'info'
   node.textContent = message;
 }
 
-function buildDemoDocument(): TranscriptDocument {
+/** Synthetic demo. `?demo=captions` adds a caption track so the agreement panel can be seen. */
+function buildDemoDocument(withCaptions: boolean): TranscriptDocument {
   const lecture = generateLecture(7);
   const d = createDocument();
-  d.recording = { recordingId: null, title: `${lecture.title} (demo data)`, durationSec: lecture.durationSec, recordedAt: '2026-01-15T15:00:00.000Z', hasCaptions: false, captionLanguages: [] };
-  for (const q of DEFAULT_QUERIES.slice(1, 13)) {
+  d.recording = { recordingId: null, title: `${lecture.title} (demo data)`, durationSec: lecture.durationSec, recordedAt: '2026-01-15T15:00:00.000Z', hasCaptions: withCaptions, captionLanguages: [] };
+  if (withCaptions) {
+    const captions = parseCaptionsResponse(simulateCaptions(lecture));
+    if (captions.ok) mergeSegments(d, captions.segments, { provider: 'captions', language: '0' });
+  }
+  const queries = DEFAULT_QUERIES.slice(1, withCaptions ? 5 : 13);
+  for (const q of queries) {
     ingestSearchResponse(d, 'search-auto', q, JSON.stringify(simulateSearch(lecture, q, { cap: 120, highlight: true, includeOcr: true })), new Date());
   }
-  d.stopReason = { code: 'completed', message: 'Demo: 12 simulated searches over synthetic data.', at: new Date().toISOString() };
+  d.stopReason = { code: 'completed', message: `Demo: ${queries.length} simulated searches over synthetic data.`, at: new Date().toISOString() };
   return d;
 }
 
@@ -223,6 +231,42 @@ function renderQuality(): void {
   $('gaps-card').classList.toggle('hidden', q.gaps.length === 0);
 }
 
+function renderAgreement(): void {
+  const comparison = compareSearchWithCaptions(doc.segments);
+  $('agreement-card').classList.toggle('hidden', !comparison);
+  if (!comparison) return;
+  const r = comparison.result;
+  const pct = (x: number | null): string => (x === null ? 'n/a' : `${(x * 100).toFixed(1)}%`);
+  const rows: [string, string][] = [
+    ['Caption segments', String(comparison.referenceSegments)],
+    ['Segments found by search', String(comparison.searchSegments)],
+    ['Caption words also found by search', `${pct(r.tokenRecall)} (${r.matchedReferenceTokens}/${r.referenceTokens})`],
+    ['Search words also in captions', `${pct(r.tokenPrecision)} (${r.matchedCandidateTokens}/${r.candidateTokens})`],
+  ];
+  $('agreement-stats').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+  $('agreement-explanation').textContent = comparison.explanation;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 1000 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const width = 1000 / Math.max(1, r.bins.length);
+  r.bins.forEach((b, i) => {
+    if (b.recall === null) return;
+    const h = Math.max(2, b.recall * 96);
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', String(i * width + 1));
+    rect.setAttribute('width', String(Math.max(1, width - 2)));
+    rect.setAttribute('y', String(100 - h));
+    rect.setAttribute('height', String(h));
+    rect.setAttribute('fill', b.recall < 0.5 ? 'var(--gap)' : 'var(--segment)');
+    const title = document.createElementNS(ns, 'title');
+    title.textContent = `${formatShort(b.start)}–${formatShort(b.end)}: ${pct(b.recall)} of ${b.referenceTokens} caption words found by search`;
+    rect.append(title);
+    svg.append(rect);
+  });
+  $('agreement-chart').replaceChildren(svg);
+}
+
 function renderHeader(): void {
   const r = doc.recording;
   $('title').textContent = r?.title ?? (doc.importedFiles.length ? 'Imported transcript' : 'Transcript');
@@ -241,6 +285,7 @@ function renderAll(): void {
   renderHeader();
   renderQuality();
   renderTimeline();
+  renderAgreement();
   renderTranscript();
 }
 
@@ -328,7 +373,7 @@ function version(): string | undefined {
 async function init(): Promise<void> {
   bind();
   if (demo) {
-    doc = buildDemoDocument();
+    doc = buildDemoDocument(params.get('demo') === 'captions');
     banner('Demo mode: showing synthetic data generated locally. No real recording is involved.', 'info');
   } else if (storageKey) {
     const loaded = await loadDocument(storageKey);

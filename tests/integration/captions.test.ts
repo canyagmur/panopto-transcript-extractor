@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compareToReference } from '../../src/core/evaluation';
 import { createDocument } from '../../src/core/reconstruction';
 import { generateLecture, simulateCaptions, simulateSearch } from '../../src/dev/synthetic';
-import { acquireCaptions, DELIVERY_INFO_PATH, fetchRecordingMetadata } from '../../src/providers/captionsProvider';
+import { acquireCaptions, DELIVERY_INFO_PATH, fetchRecordingMetadata, GENERATE_SRT_PATH } from '../../src/providers/captionsProvider';
 import { ingestSearchResponse } from '../../src/providers/searchProvider';
 import { fixture, jsonResponse, mockHttp } from '../helpers';
 
@@ -79,5 +79,52 @@ describe('captions as a reference for search-based coverage (synthetic)', () => 
     expect(result.tokenRecall!).toBeGreaterThan(0);
     expect(result.tokenRecall!).toBeLessThan(1); // two queries cannot recover everything
     expect(result.tokenPrecision!).toBeGreaterThan(0.95); // everything recovered is real speech
+  });
+});
+
+describe('GenerateSRT.ashx fallback', () => {
+  const SRT = '1\n00:00:01,000 --> 00:00:03,000\nHello from the download link.\n\n2\n00:00:04,000 --> 00:00:06,500\nSecond line.\n';
+  const text = (body: string, status = 200, contentType = 'text/plain') => ({ status, redirected: false, finalUrl: '', contentType, bodyText: body });
+
+  it('is not used when DeliveryInfo captions work', async () => {
+    const http = mockHttp(() => jsonResponse(fixture('captions-response.json')));
+    const r = await acquireCaptions(http, createDocument(), RID, '0');
+    expect(r.via).toBe('delivery-info');
+    expect(http.requests.map((q) => q.method)).toEqual(['POST']);
+  });
+
+  it.each([
+    ['unreadable', text('<html>odd</html>', 200, 'text/html')],
+    ['empty', jsonResponse([])],
+    ['unavailable', jsonResponse('{}', 404)],
+  ])('is used when the DeliveryInfo caption response is %s', async (_label, first) => {
+    const http = mockHttp((_p, _f, call) => (call === 1 ? first : text(SRT, 200, 'application/x-subrip')));
+    const doc = createDocument();
+    const r = await acquireCaptions(http, doc, RID, '7');
+    expect(r).toMatchObject({ via: 'generate-srt', added: 2, stop: { code: 'completed' } });
+    expect(r.stop.message).toMatch(/download link/);
+    expect(http.requests[1]).toEqual({ method: 'GET', path: GENERATE_SRT_PATH, fields: { id: RID, language: '7' } });
+    expect(doc.segments[0]).toMatchObject({ start: 1, end: 3, cleanedText: 'Hello from the download link.', provenance: { provider: 'captions', rawType: 'SRT' } });
+  });
+
+  it.each([
+    [401, 'auth-required'],
+    [403, 'access-denied'],
+    [429, 'rate-limited'],
+  ])('is never tried after HTTP %i', async (status, code) => {
+    const http = mockHttp(() => jsonResponse('{}', status));
+    const r = await acquireCaptions(http, createDocument(), RID, '0');
+    expect(r.stop.code).toBe(code);
+    expect(http.requests).toHaveLength(1);
+  });
+
+  it('stops (no third request) if the fallback is refused, and explains both failures if both are empty', async () => {
+    const refused = mockHttp((_p, _f, call) => (call === 1 ? jsonResponse([]) : text('', 401)));
+    expect((await acquireCaptions(refused, createDocument(), RID, '0')).stop.code).toBe('auth-required');
+    expect(refused.requests).toHaveLength(2);
+    const bothEmpty = mockHttp((_p, _f, call) => (call === 1 ? jsonResponse([]) : text('')));
+    const r = await acquireCaptions(bothEmpty, createDocument(), RID, '0');
+    expect(r.stop.code).toBe('no-captions');
+    expect(r.stop.message).toMatch(/did not work either/);
   });
 });

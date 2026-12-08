@@ -16,20 +16,25 @@ export function jsonResponse(body: unknown, status = 200): HttpResponse {
 }
 
 export interface RecordedRequest {
+  method: 'POST' | 'GET';
   path: string;
   fields: Record<string, string>;
 }
 
-/** Mock HTTP client: a handler decides each response; every request is recorded. */
-export function mockHttp(handler: (path: string, fields: Record<string, string>, call: number) => HttpResponse | Promise<HttpResponse>): HttpClient & { requests: RecordedRequest[] } {
+/** Mock HTTP client: a handler decides each response; every request (POST or GET) is recorded. */
+export function mockHttp(
+  handler: (path: string, fields: Record<string, string>, call: number, method: 'POST' | 'GET') => HttpResponse | Promise<HttpResponse>,
+): HttpClient & { requests: RecordedRequest[] } {
   const requests: RecordedRequest[] = [];
+  const run = async (method: 'POST' | 'GET', path: string, fields: Record<string, string>, signal?: AbortSignal): Promise<HttpResponse> => {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    requests.push({ method, path, fields });
+    return handler(path, fields, requests.length, method);
+  };
   return {
     requests,
-    async postForm(path, fields, signal) {
-      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      requests.push({ path, fields });
-      return handler(path, fields, requests.length);
-    },
+    postForm: (path, fields, signal) => run('POST', path, fields, signal),
+    get: (path, params, signal) => run('GET', path, params, signal),
   };
 }
 

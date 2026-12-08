@@ -118,3 +118,45 @@ export function compareToReference(candidate: Segment[], reference: Segment[], o
     bins,
   };
 }
+
+const REFERENCE_RAW_TYPES = new Set(['Caption', 'SRT', 'WebVTT']);
+
+/** Segments that belong to a published / imported caption track. */
+export function isReferenceSegment(s: Segment): boolean {
+  return s.provenance.provider === 'captions' || (s.provenance.provider === 'import' && REFERENCE_RAW_TYPES.has(s.provenance.rawType ?? ''));
+}
+
+/**
+ * Segments found by at least one search. A caption segment that a search also returned is
+ * deduplicated into the caption segment but keeps the query in its provenance, so it counts here.
+ */
+export function isSearchFoundSegment(s: Segment): boolean {
+  return s.provenance.queries.length > 0;
+}
+
+export interface SourceComparison {
+  result: EvaluationResult;
+  referenceSegments: number;
+  searchSegments: number;
+  explanation: string;
+}
+
+/**
+ * Compare what searches recovered with the caption track in the same document, if both exist.
+ * Returns null when there is nothing to compare.
+ */
+export function compareSearchWithCaptions(segments: Segment[], options: EvaluationOptions = {}): SourceComparison | null {
+  const timed = segments.filter((s) => s.start !== null);
+  const reference = timed.filter(isReferenceSegment);
+  const search = timed.filter(isSearchFoundSegment);
+  if (reference.length === 0 || search.length === 0) return null;
+  return {
+    result: compareToReference(search, reference, options),
+    referenceSegments: reference.length,
+    searchSegments: search.length,
+    explanation:
+      'Agreement between search-recovered text and the caption track (same words within ±' +
+      `${options.toleranceSec ?? 5} s). This is not completeness: captions may be edited or incomplete, and ` +
+      'machine transcription words differ from caption words even when nothing is missing.',
+  };
+}

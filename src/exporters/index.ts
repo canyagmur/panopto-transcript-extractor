@@ -1,3 +1,4 @@
+import { compareSearchWithCaptions } from '../core/evaluation';
 import { analyzeQuality, type QualityReport } from '../core/quality';
 import { sortedSegments, withEffectiveEnds, type TimedSegment } from '../core/reconstruction';
 import { formatClock, formatDuration, formatSrtTime, formatVttTime } from '../core/time';
@@ -127,6 +128,7 @@ export function exportJson(doc: TranscriptDocument, options: ExportOptions = {})
       };
     }),
     quality: qualitySummary,
+    captionAgreement: compareSearchWithCaptions(doc.segments),
   };
   return `${JSON.stringify(payload, null, 2)}\n`;
 }
@@ -297,6 +299,25 @@ export function exportQualityReport(doc: TranscriptDocument, options: ExportOpti
     const max = Math.max(1, ...q.bins.map((b) => b.segments));
     for (const b of q.bins) out.push(`${formatClock(b.start)} ${'█'.repeat(Math.round((b.segments / max) * 40)).padEnd(40, '·')} ${b.segments}`);
     out.push('```', '');
+  }
+  const comparison = compareSearchWithCaptions(doc.segments);
+  if (comparison) {
+    const r = comparison.result;
+    const p = (x: number | null): string => (x === null ? 'n/a' : `${(x * 100).toFixed(1)}%`);
+    out.push(
+      '## Agreement with caption track',
+      '',
+      comparison.explanation,
+      '',
+      `- Caption segments: ${comparison.referenceSegments}; search-found segments: ${comparison.searchSegments}`,
+      `- Caption words also found by search: ${r.matchedReferenceTokens} of ${r.referenceTokens} (${p(r.tokenRecall)})`,
+      `- Search words also in captions: ${r.matchedCandidateTokens} of ${r.candidateTokens} (${p(r.tokenPrecision)})`,
+      '',
+      '| From | To | Caption words | Found by search |',
+      '|---|---|---|---|',
+      ...r.bins.map((b) => `| ${formatClock(b.start)} | ${formatClock(b.end)} | ${b.referenceTokens} | ${p(b.recall)} |`),
+      '',
+    );
   }
   if (q.overlaps.length) {
     out.push('## Potential overlaps (first 20)', '');

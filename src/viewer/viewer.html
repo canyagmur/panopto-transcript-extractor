@@ -53,6 +53,12 @@
           <div id="timeline" class="timeline" role="img" aria-label="Recovered segments over the recording"></div>
           <p class="small muted">Bars show recovered segments; amber bands are potential gaps (no speech recovered — possibly silence). Click to jump.</p>
         </section>
+        <section class="card stack hidden" id="agreement-card">
+          <h2>Agreement with caption track</h2>
+          <dl id="agreement-stats" class="stats"></dl>
+          <div id="agreement-chart" class="timeline small-chart" role="img" aria-label="Share of caption words also found by search, per interval"></div>
+          <p class="small muted" id="agreement-explanation"></p>
+        </section>
         <section class="card stack" id="warnings-card">
           <h2>Caveats</h2>
           <ul id="warnings" class="small"></ul>
